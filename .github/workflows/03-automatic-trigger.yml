@@ -1,0 +1,12 @@
+name: Example 3 - Automatic Trigger
+run-name: Example 3 - Automatic Trigger
+on:
+  push:
+    branches:
+      - main
+jobs:
+  automatic:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Display message
+        run: echo "New changes received"
