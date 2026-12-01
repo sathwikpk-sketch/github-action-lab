@@ -1,0 +1,63 @@
+name: Example 15 - Basic ZAP DAST
+run-name: Example 15 - Basic ZAP DAST
+# Manual by default: with enforce_gate=true the blocking rule (10021) is
+# applied and this workflow is EXPECTED to fail on the plain Python server.
+on:
+  workflow_dispatch:
+    inputs:
+      enforce_gate:
+        description: "Apply zap-rules/baseline.conf (blocking rule - expected to FAIL here)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  dast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Start website
+        run: |
+          python3 -m http.server 8080 \
+            --bind 127.0.0.1 \
+            --directory website \
+            > /tmp/website.log 2>&1 &
+      - name: Verify website
+        run: |
+          curl --retry 10 \
+            --retry-connrefused \
+            --retry-delay 1 \
+            --fail \
+            http://127.0.0.1:8080
+      - name: Create report directory
+        run: |
+          mkdir -p zap-reports
+          chmod 777 zap-reports
+      - name: Run OWASP ZAP
+        env:
+          ENFORCE: ${{ inputs.enforce_gate }}
+        run: |
+          GATE_ARGS=""
+          if [ "$ENFORCE" = "true" ]; then
+            cp zap-rules/baseline.conf zap-reports/
+            GATE_ARGS="-c baseline.conf"
+          fi
+          docker run --rm \
+            --network host \
+            -v "$GITHUB_WORKSPACE/zap-reports:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py \
+            -t http://127.0.0.1:8080 \
+            $GATE_ARGS \
+            -r zap-report.html \
+            -J zap-report.json \
+            -I
+      - name: Upload ZAP reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: zap-report
+          path: zap-reports/
+          if-no-files-found: warn
