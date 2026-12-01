@@ -1,0 +1,5 @@
+// BEFORE remediation (Example 12/13). Do not execute with untrusted input.
+// To reproduce the failing gate, copy this over security-demo.js in a demo branch.
+function processInput(input) {
+  return eval(input);
+}
