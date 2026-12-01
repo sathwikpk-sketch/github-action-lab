@@ -1,0 +1,24 @@
+name: Example 10 - Security Gate
+run-name: Example 10 - Security Gate
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      simulate_violation:
+        description: "Simulate a blocking finding (Experiment B - workflow will FAIL)"
+        type: boolean
+        default: false
+jobs:
+  security-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Security verification
+        env:
+          SIMULATE: ${{ inputs.simulate_violation }}
+        run: |
+          if [ "$SIMULATE" = "true" ]; then
+            echo "Security violation detected"
+            exit 1
+          fi
+          echo "Security check passed"
+          exit 0
